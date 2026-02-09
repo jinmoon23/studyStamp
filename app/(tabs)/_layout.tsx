@@ -46,6 +46,17 @@ export default function TabLayout() {
           title: '홈',
           headerTitle: 'StudyProof',
           tabBarIcon: ({ color, size }) => (
+            <TabIcon name="home-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="map"
+        options={{
+          title: '지도',
+          headerTitle: '학습 장소',
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => (
             <TabIcon name="map-marker-radius" color={color} size={size} />
           ),
         }}
