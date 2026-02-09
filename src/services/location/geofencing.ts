@@ -11,26 +11,28 @@ import * as TaskManager from 'expo-task-manager';
 
 /**
  * Define the geofence task handler
- * Must be called at module level (outside component)
+ * Wrapped in try-catch for Expo Go compatibility
  */
-TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }: any) => {
-  if (error) {
-    console.error('[Geofence] Task error:', error.message);
-    return;
-  }
-
-  if (data?.eventType && data?.region) {
-    const { eventType, region } = data;
-
-    if (eventType === Location.GeofencingEventType.Enter) {
-      console.log(`[Geofence] Entered region: ${region.identifier}`);
-      // Could trigger notification or auto-check-in prompt
-    } else if (eventType === Location.GeofencingEventType.Exit) {
-      console.log(`[Geofence] Exited region: ${region.identifier}`);
-      // Could trigger session end warning
+try {
+  TaskManager.defineTask(GEOFENCE_TASK, async ({ data, error }: any) => {
+    if (error) {
+      console.error('[Geofence] Task error:', error.message);
+      return;
     }
-  }
-});
+
+    if (data?.eventType && data?.region) {
+      const { eventType, region } = data;
+
+      if (eventType === Location.GeofencingEventType.Enter) {
+        console.log(`[Geofence] Entered region: ${region.identifier}`);
+      } else if (eventType === Location.GeofencingEventType.Exit) {
+        console.log(`[Geofence] Exited region: ${region.identifier}`);
+      }
+    }
+  });
+} catch (e) {
+  console.warn('[Geofence] Failed to define task (Expo Go?):', e);
+}
 
 /**
  * Start monitoring geofence regions for given study spots

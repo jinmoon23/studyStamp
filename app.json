@@ -56,8 +56,7 @@
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }
-      ],
-      "expo-crypto"
+      ]
     ],
     "experiments": {
       "typedRoutes": true
