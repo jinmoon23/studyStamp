@@ -17,6 +17,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.studyproof.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "학습 장소 체크인을 위해 위치 권한이 필요합니다.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "백그라운드 학습 검증을 위해 '항상 허용' 권한이 필요합니다.",
@@ -63,6 +64,14 @@
           "locationWhenInUsePermission": "학습 장소 체크인을 위해 위치 권한이 필요합니다.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.873751063617-gqtnglu8bfkqtv219tpbbg2luebodq8f"
         }
       ]
     ],

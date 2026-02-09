@@ -1,13 +1,39 @@
+import { GOOGLE_WEB_CLIENT_ID } from '@/src/config/firebase';
 import { useAuthStore } from '@/src/stores/authStore';
 import type { User } from '@/src/types';
-import { isFirebaseConfigured } from '@/src/config/firebase';
+import auth from '@react-native-firebase/auth';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 
 // ============================================
 // Firebase Auth Service
-// Phase 2: Placeholder implementation
-// Will integrate @react-native-firebase/auth when
-// Firebase project is created in Console
+// Google Sign-In + Firebase Auth + Guest fallback
 // ============================================
+
+// Configure Google Sign-In
+GoogleSignin.configure({
+  iosClientId: GOOGLE_WEB_CLIENT_ID,
+});
+
+/**
+ * Convert Firebase user to app User type
+ */
+function firebaseUserToAppUser(fbUser: { uid: string; displayName: string | null; email: string | null; photoURL: string | null }): User {
+  const now = Date.now();
+  const existing = useAuthStore.getState().user;
+  return {
+    uid: fbUser.uid,
+    displayName: fbUser.displayName,
+    email: fbUser.email,
+    photoURL: fbUser.photoURL,
+    walletAddress: existing?.walletAddress ?? null,
+    totalStudySeconds: existing?.totalStudySeconds ?? 0,
+    streakDays: existing?.streakDays ?? 0,
+    longestStreak: existing?.longestStreak ?? 0,
+    lastStudyDate: existing?.lastStudyDate ?? null,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+}
 
 /**
  * Create a guest user for MVP testing
@@ -40,47 +66,89 @@ export async function signInAsGuest(): Promise<User> {
 }
 
 /**
- * Sign in with Google
- * TODO: Implement with @react-native-firebase/auth + expo-auth-session
+ * Sign in with Google via @react-native-google-signin + Firebase Auth
  */
 export async function signInWithGoogle(): Promise<User | null> {
-  if (!isFirebaseConfigured()) {
-    console.warn('[Auth] Firebase not configured. Use guest login.');
-    return null;
+  try {
+    // Check if Google Play Services are available (Android)
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
+    // Trigger Google Sign-In flow
+    const response = await GoogleSignin.signIn();
+
+    if (!response.data?.idToken) {
+      console.error('[Auth] No ID token from Google Sign-In');
+      return null;
+    }
+
+    // Create Firebase credential with Google ID token
+    const googleCredential = auth.GoogleAuthProvider.credential(response.data.idToken);
+
+    // Sign in to Firebase with the credential
+    const userCredential = await auth().signInWithCredential(googleCredential);
+    const fbUser = userCredential.user;
+
+    console.log('[Auth] Google Sign-In success:', fbUser.email);
+
+    // Convert to app User and save to store
+    const appUser = firebaseUserToAppUser(fbUser);
+    useAuthStore.getState().setUser(appUser);
+
+    return appUser;
+  } catch (error: any) {
+    console.error('[Auth] Google Sign-In error:', error);
+    throw error;
   }
-  // Placeholder - will be implemented in Phase 2 full integration
-  throw new Error('Google Sign-In not yet implemented. Configure Firebase first.');
 }
 
 /**
- * Sign in with Apple
- * TODO: Implement with @react-native-firebase/auth + expo-apple-authentication
+ * Sign in with Apple (placeholder)
  */
 export async function signInWithApple(): Promise<User | null> {
-  if (!isFirebaseConfigured()) {
-    console.warn('[Auth] Firebase not configured. Use guest login.');
-    return null;
-  }
-  // Placeholder - will be implemented in Phase 2 full integration
-  throw new Error('Apple Sign-In not yet implemented. Configure Firebase first.');
+  // TODO: Implement with expo-apple-authentication + Firebase Auth
+  throw new Error('Apple Sign-In은 아직 구현되지 않았습니다.');
 }
 
 /**
  * Sign out current user
  */
 export async function signOut(): Promise<void> {
-  const { reset } = useAuthStore.getState();
-  reset();
+  try {
+    // Sign out from Firebase
+    if (auth().currentUser) {
+      await auth().signOut();
+    }
+    // Sign out from Google
+    try {
+      await GoogleSignin.signOut();
+    } catch (_) {
+      // Google sign out may fail if not signed in with Google
+    }
+  } catch (error) {
+    console.error('[Auth] Sign out error:', error);
+  }
+  // Always reset local state
+  useAuthStore.getState().reset();
 }
 
 /**
  * Check and restore auth state on app startup
  */
 export async function checkAuthState(): Promise<void> {
-  const { user, setStatus } = useAuthStore.getState();
-  if (user) {
-    setStatus('authenticated');
+  const store = useAuthStore.getState();
+
+  // Check if Firebase has a current user
+  const fbUser = auth().currentUser;
+  if (fbUser) {
+    const appUser = firebaseUserToAppUser(fbUser);
+    store.setUser(appUser);
+    return;
+  }
+
+  // Check if we have a locally persisted user (guest)
+  if (store.user) {
+    store.setStatus('authenticated');
   } else {
-    setStatus('unauthenticated');
+    store.setStatus('unauthenticated');
   }
 }

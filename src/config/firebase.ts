@@ -1,16 +1,20 @@
-// Firebase configuration
-// Replace these values with your Firebase project config from:
-// Firebase Console → Project Settings → General → Your apps → Config
+import firebase from '@react-native-firebase/app';
+
+// Firebase configuration (auto-loaded from GoogleService-Info.plist on iOS)
+// These values are kept for reference and web fallback
 export const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyAVsQpHlMsiORRGbFPftl3k4ZYT-y9drpI',
+  authDomain: 'studyproof-53c22.firebaseapp.com',
+  projectId: 'studyproof-53c22',
+  storageBucket: 'studyproof-53c22.firebasestorage.app',
+  messagingSenderId: '873751063617',
+  appId: '1:873751063617:ios:bc8a5f3900e39cc4276ac0',
 };
 
-// Check if Firebase is configured
+// Google Sign-In Web Client ID (from GoogleService-Info.plist CLIENT_ID)
+export const GOOGLE_WEB_CLIENT_ID = '873751063617-gqtnglu8bfkqtv219tpbbg2luebodq8f.apps.googleusercontent.com';
+
+// Check if Firebase is configured (native SDK auto-initializes from plist)
 export function isFirebaseConfigured(): boolean {
-  return firebaseConfig.apiKey !== 'YOUR_API_KEY';
+  return firebase.apps.length > 0;
 }

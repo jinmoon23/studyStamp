@@ -1,22 +1,38 @@
-import { signInAsGuest } from '@/src/services/firebase/auth';
+import { signInAsGuest, signInWithGoogle } from '@/src/services/firebase/auth';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Icon, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LoginScreen() {
   const theme = useTheme();
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingType, setLoadingType] = useState<'google' | 'guest' | null>(null);
+
+  async function handleGoogleLogin() {
+    setIsLoading(true);
+    setLoadingType('google');
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      console.error('[Login] Google login failed:', error);
+      Alert.alert('로그인 실패', error?.message ?? 'Google 로그인 중 오류가 발생했습니다.');
+    } finally {
+      setIsLoading(false);
+      setLoadingType(null);
+    }
+  }
 
   async function handleGuestLogin() {
     setIsLoading(true);
+    setLoadingType('guest');
     try {
       await signInAsGuest();
-      // Navigation is handled by useProtectedRoute in root layout
     } catch (error) {
       console.error('[Login] Guest login failed:', error);
     } finally {
       setIsLoading(false);
+      setLoadingType(null);
     }
   }
 
@@ -36,14 +52,15 @@ export default function LoginScreen() {
       </View>
 
       <View style={styles.actions}>
-        {/* Google Sign In - placeholder */}
+        {/* Google Sign In */}
         <Button
           mode="contained"
           icon="google"
-          onPress={() => {}}
+          onPress={handleGoogleLogin}
           style={styles.authButton}
           contentStyle={styles.authButtonContent}
-          disabled
+          loading={loadingType === 'google'}
+          disabled={isLoading}
         >
           Google로 로그인
         </Button>
@@ -67,14 +84,13 @@ export default function LoginScreen() {
           style={{ marginTop: 8 }}
           disabled={isLoading}
         >
-          {isLoading ? '로그인 중...' : '게스트로 둘러보기'}
+          {loadingType === 'guest' ? '로그인 중...' : '게스트로 둘러보기'}
         </Button>
 
         {isLoading && <ActivityIndicator style={{ marginTop: 8 }} />}
 
         <Text variant="bodySmall" style={styles.disclaimer}>
-          로그인하면 학습 기록이 클라우드에 안전하게 저장됩니다.{'\n'}
-          Google/Apple 로그인은 Firebase 설정 후 활성화됩니다.
+          로그인하면 학습 기록이 클라우드에 안전하게 저장됩니다.
         </Text>
       </View>
     </SafeAreaView>
