@@ -1,9 +1,11 @@
-import { StyleSheet, View, ScrollView } from 'react-native';
-import { Text, Card, Surface, useTheme, Icon, Button, Divider } from 'react-native-paper';
+import { useBlockchain } from '@/src/hooks/useBlockchain';
+import { openTxOnExplorer } from '@/src/services/blockchain/contracts';
 import { useAuthStore } from '@/src/stores/authStore';
 import { useSessionStore } from '@/src/stores/sessionStore';
-import { formatDuration, formatHours, formatDate, formatRelativeDate } from '@/src/utils/formatters';
 import { BADGE_LABELS, BADGE_THRESHOLDS, type BadgeType } from '@/src/types';
+import { formatDuration, formatHours, formatRelativeDate } from '@/src/utils/formatters';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Card, Divider, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
 const BADGE_ICONS: Record<BadgeType, string> = {
   HOURS_100: 'medal-outline',
@@ -21,9 +23,9 @@ export default function DashboardScreen() {
   const theme = useTheme();
   const { user } = useAuthStore();
   const { recentSessions } = useSessionStore();
+  const { mintBadge, isMinting } = useBlockchain();
 
   const totalSeconds = user?.totalStudySeconds ?? 0;
-  const totalHours = totalSeconds / 3600;
   const streakDays = user?.streakDays ?? 0;
   const sessionCount = recentSessions.length;
 
@@ -101,7 +103,14 @@ export default function DashboardScreen() {
                 {earned ? '획득!' : `${Math.round(progress * 100)}%`}
               </Text>
               {earned && (
-                <Button compact mode="text" style={{ marginTop: 4 }}>
+                <Button
+                  compact
+                  mode="text"
+                  style={{ marginTop: 4 }}
+                  onPress={() => mintBadge(badgeType)}
+                  loading={isMinting}
+                  disabled={isMinting}
+                >
                   Mint SBT
                 </Button>
               )}
@@ -138,7 +147,11 @@ export default function DashboardScreen() {
                       {formatRelativeDate(session.startTime)} · {formatDuration(session.duration)}
                     </Text>
                   </View>
-                  <View style={styles.historyStatus}>
+                  <Pressable
+                    style={styles.historyStatus}
+                    onPress={() => session.onChain?.txHash && openTxOnExplorer(session.onChain.txHash)}
+                    disabled={!session.onChain?.txHash}
+                  >
                     {session.onChain ? (
                       <Icon source="link-variant" size={16} color={theme.colors.primary} />
                     ) : session.validation?.isValid ? (
@@ -146,7 +159,7 @@ export default function DashboardScreen() {
                     ) : (
                       <Icon source="clock-outline" size={16} color={theme.colors.onSurfaceVariant} />
                     )}
-                  </View>
+                  </Pressable>
                 </View>
               </View>
             ))}

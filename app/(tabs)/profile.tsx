@@ -1,8 +1,9 @@
 import { signOut } from '@/src/services/firebase/auth';
 import { useAuthStore } from '@/src/stores/authStore';
 import { useWalletStore } from '@/src/stores/walletStore';
+import { SEPOLIA_FAUCETS } from '@/src/utils/constants';
 import { formatHours, truncateAddress } from '@/src/utils/formatters';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Card, Divider, Icon, List, Surface, Text, useTheme } from 'react-native-paper';
 
 export default function ProfileScreen() {
@@ -99,8 +100,10 @@ export default function ProfileScreen() {
         <Divider />
         <List.Item
           title="Sepolia 테스트넷 가이드"
+          description="테스트용 ETH를 받으세요"
           left={(props) => <List.Icon {...props} icon="information-outline" />}
-          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+          right={(props) => <List.Icon {...props} icon="open-in-new" />}
+          onPress={() => Linking.openURL(SEPOLIA_FAUCETS[0].url)}
         />
       </Card>
 
