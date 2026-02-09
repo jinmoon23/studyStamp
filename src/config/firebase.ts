@@ -1,7 +1,6 @@
-import firebase from '@react-native-firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 
-// Firebase configuration (auto-loaded from GoogleService-Info.plist on iOS)
-// These values are kept for reference and web fallback
+// Firebase configuration
 export const firebaseConfig = {
   apiKey: 'AIzaSyAVsQpHlMsiORRGbFPftl3k4ZYT-y9drpI',
   authDomain: 'studyproof-53c22.firebaseapp.com',
@@ -11,10 +10,14 @@ export const firebaseConfig = {
   appId: '1:873751063617:ios:bc8a5f3900e39cc4276ac0',
 };
 
-// Google Sign-In Web Client ID (from GoogleService-Info.plist CLIENT_ID)
-export const GOOGLE_WEB_CLIENT_ID = '873751063617-gqtnglu8bfkqtv219tpbbg2luebodq8f.apps.googleusercontent.com';
+// Initialize Firebase (JS SDK)
+const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+export { app };
 
-// Check if Firebase is configured (native SDK auto-initializes from plist)
+// Google Sign-In iOS Client ID (from GoogleService-Info.plist)
+export const GOOGLE_IOS_CLIENT_ID = '873751063617-gqtnglu8bfkqtv219tpbbg2luebodq8f.apps.googleusercontent.com';
+
+// Check if Firebase is configured
 export function isFirebaseConfigured(): boolean {
-  return firebase.apps.length > 0;
+  return getApps().length > 0;
 }

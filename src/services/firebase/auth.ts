@@ -1,17 +1,26 @@
-import { GOOGLE_WEB_CLIENT_ID } from '@/src/config/firebase';
+import { app, GOOGLE_IOS_CLIENT_ID } from '@/src/config/firebase';
 import { useAuthStore } from '@/src/stores/authStore';
 import type { User } from '@/src/types';
-import auth from '@react-native-firebase/auth';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import {
+  signOut as firebaseSignOut,
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithCredential,
+} from 'firebase/auth';
 
 // ============================================
-// Firebase Auth Service
-// Google Sign-In + Firebase Auth + Guest fallback
+// Firebase Auth Service (JS SDK)
+// Google Sign-In (native) + Firebase Auth (JS) + Guest fallback
 // ============================================
+
+// Initialize Firebase Auth
+const firebaseAuth = getAuth(app);
 
 // Configure Google Sign-In
 GoogleSignin.configure({
-  iosClientId: GOOGLE_WEB_CLIENT_ID,
+  iosClientId: GOOGLE_IOS_CLIENT_ID,
 });
 
 /**
@@ -66,14 +75,14 @@ export async function signInAsGuest(): Promise<User> {
 }
 
 /**
- * Sign in with Google via @react-native-google-signin + Firebase Auth
+ * Sign in with Google via @react-native-google-signin + Firebase Auth (JS SDK)
  */
 export async function signInWithGoogle(): Promise<User | null> {
   try {
     // Check if Google Play Services are available (Android)
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
 
-    // Trigger Google Sign-In flow
+    // Trigger native Google Sign-In flow
     const response = await GoogleSignin.signIn();
 
     if (!response.data?.idToken) {
@@ -82,10 +91,10 @@ export async function signInWithGoogle(): Promise<User | null> {
     }
 
     // Create Firebase credential with Google ID token
-    const googleCredential = auth.GoogleAuthProvider.credential(response.data.idToken);
+    const credential = GoogleAuthProvider.credential(response.data.idToken);
 
-    // Sign in to Firebase with the credential
-    const userCredential = await auth().signInWithCredential(googleCredential);
+    // Sign in to Firebase with the credential (JS SDK)
+    const userCredential = await signInWithCredential(firebaseAuth, credential);
     const fbUser = userCredential.user;
 
     console.log('[Auth] Google Sign-In success:', fbUser.email);
@@ -115,8 +124,8 @@ export async function signInWithApple(): Promise<User | null> {
 export async function signOut(): Promise<void> {
   try {
     // Sign out from Firebase
-    if (auth().currentUser) {
-      await auth().signOut();
+    if (firebaseAuth.currentUser) {
+      await firebaseSignOut(firebaseAuth);
     }
     // Sign out from Google
     try {
@@ -137,18 +146,20 @@ export async function signOut(): Promise<void> {
 export async function checkAuthState(): Promise<void> {
   const store = useAuthStore.getState();
 
-  // Check if Firebase has a current user
-  const fbUser = auth().currentUser;
-  if (fbUser) {
-    const appUser = firebaseUserToAppUser(fbUser);
-    store.setUser(appUser);
-    return;
-  }
-
-  // Check if we have a locally persisted user (guest)
-  if (store.user) {
-    store.setStatus('authenticated');
-  } else {
-    store.setStatus('unauthenticated');
-  }
+  // Listen for Firebase auth state (JS SDK)
+  return new Promise<void>((resolve) => {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (fbUser) => {
+      unsubscribe();
+      if (fbUser) {
+        const appUser = firebaseUserToAppUser(fbUser);
+        store.setUser(appUser);
+      } else if (store.user) {
+        // Locally persisted user (guest)
+        store.setStatus('authenticated');
+      } else {
+        store.setStatus('unauthenticated');
+      }
+      resolve();
+    });
+  });
 }
