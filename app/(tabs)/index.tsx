@@ -12,7 +12,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { currentSession } = useSessionStore();
-  const { nearbySpots, isLoading, refreshLocation } = useLocation();
+  const { nearbySpots, checkedInSpot, isLoading, isCheckingIn, refreshLocation, checkIn, checkOut } = useLocation();
 
   useEffect(() => {
     refreshLocation();
@@ -71,6 +71,24 @@ export default function HomeScreen() {
         </Text>
       </View>
 
+      {/* Checked-in Banner */}
+      {checkedInSpot && !currentSession && (
+        <Card style={[styles.checkedInBanner, { backgroundColor: theme.colors.secondaryContainer }]}>
+          <Card.Content style={styles.sessionBannerContent}>
+            <Icon source="map-marker-check" size={20} color={theme.colors.onSecondaryContainer} />
+            <View style={{ flex: 1, marginLeft: 8 }}>
+              <Text variant="bodyMedium" style={{ color: theme.colors.onSecondaryContainer, fontWeight: '600' }}>
+                {checkedInSpot.name}에 체크인됨
+              </Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSecondaryContainer }}>
+                타이머 탭에서 학습을 시작하세요
+              </Text>
+            </View>
+            <Button compact mode="text" onPress={checkOut}>체크아웃</Button>
+          </Card.Content>
+        </Card>
+      )}
+
       {nearbySpots.length === 0 ? (
         <Card style={styles.emptyCard}>
           <Card.Content style={styles.emptyContent}>
@@ -93,32 +111,43 @@ export default function HomeScreen() {
           </Card.Content>
         </Card>
       ) : (
-        nearbySpots.map((spot) => (
-          <Card key={spot.id} style={styles.spotCard}>
-            <Card.Content>
-              <View style={styles.spotHeader}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="titleMedium" style={{ fontWeight: '600' }}>{spot.name}</Text>
-                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                    {spot.address}
-                  </Text>
+        nearbySpots.map((spot) => {
+          const isCheckedIn = checkedInSpot?.id === spot.id;
+          return (
+            <Card key={spot.id} style={styles.spotCard}>
+              <Card.Content>
+                <View style={styles.spotHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text variant="titleMedium" style={{ fontWeight: '600' }}>{spot.name}</Text>
+                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                      {spot.address}
+                    </Text>
+                  </View>
+                  <Chip compact icon="map-marker">
+                    {spot.category}
+                  </Chip>
                 </View>
-                <Chip compact icon="map-marker">
-                  {spot.category}
-                </Chip>
-              </View>
-            </Card.Content>
-            <Card.Actions>
-              <Button
-                mode="contained"
-                icon="login"
-                onPress={() => {}}
-              >
-                체크인
-              </Button>
-            </Card.Actions>
-          </Card>
-        ))
+              </Card.Content>
+              <Card.Actions>
+                {isCheckedIn ? (
+                  <Button mode="outlined" icon="check" disabled>
+                    체크인됨
+                  </Button>
+                ) : (
+                  <Button
+                    mode="contained"
+                    icon="login"
+                    onPress={() => checkIn(spot)}
+                    loading={isCheckingIn}
+                    disabled={isCheckingIn || !!checkedInSpot}
+                  >
+                    체크인
+                  </Button>
+                )}
+              </Card.Actions>
+            </Card>
+          );
+        })
       )}
     </ScrollView>
   );
@@ -146,6 +175,10 @@ const styles = StyleSheet.create({
   },
   sessionBanner: {
     marginBottom: 16,
+    borderRadius: 12,
+  },
+  checkedInBanner: {
+    marginBottom: 12,
     borderRadius: 12,
   },
   sessionBannerContent: {
