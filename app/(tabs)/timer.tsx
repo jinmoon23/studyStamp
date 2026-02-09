@@ -1,9 +1,10 @@
 import ValidationResultCard from '@/src/components/session/ValidationResultCard';
+import { useBlockchain } from '@/src/hooks/useBlockchain';
 import { useSession } from '@/src/hooks/useSession';
 import { useTimer } from '@/src/hooks/useTimer';
 import { useLocationStore } from '@/src/stores/locationStore';
 import { formatTimer } from '@/src/utils/formatters';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
@@ -22,7 +23,9 @@ export default function TimerScreen() {
     showValidation,
     dismissValidation,
   } = useSession();
+  const { recordSession, isRecording } = useBlockchain();
   const [isStarting, setIsStarting] = useState(false);
+  const lastEndedSessionRef = useRef<{ id: string; duration: number } | null>(null);
 
   const isActive = isRunning;
 
@@ -44,7 +47,20 @@ export default function TimerScreen() {
   }
 
   async function handleStop() {
-    await finishSession();
+    const completedSession = await finishSession();
+    if (completedSession) {
+      lastEndedSessionRef.current = {
+        id: completedSession.id,
+        duration: completedSession.duration,
+      };
+    }
+  }
+
+  async function handleRecordOnChain() {
+    if (!lastEndedSessionRef.current || !lastSessionHash) return;
+    const { id, duration } = lastEndedSessionRef.current;
+    await recordSession(id, lastSessionHash, duration);
+    dismissValidation();
   }
 
   return (
@@ -197,10 +213,8 @@ export default function TimerScreen() {
               validation={lastValidation}
               sessionHash={lastSessionHash}
               onDismiss={dismissValidation}
-              onRecordOnChain={() => {
-                // Will be implemented in Phase 6 (blockchain)
-                dismissValidation();
-              }}
+              onRecordOnChain={handleRecordOnChain}
+              isRecording={isRecording}
             />
           )}
         </View>
