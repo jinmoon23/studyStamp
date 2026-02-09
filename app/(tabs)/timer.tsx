@@ -1,16 +1,46 @@
-import { StyleSheet, View } from 'react-native';
-import { Text, Button, Surface, useTheme, Icon, Card } from 'react-native-paper';
-import { useSessionStore } from '@/src/stores/sessionStore';
+import { useSession } from '@/src/hooks/useSession';
+import { useTimer } from '@/src/hooks/useTimer';
 import { useLocationStore } from '@/src/stores/locationStore';
-import { formatTimer, formatDuration } from '@/src/utils/formatters';
+import { formatTimer } from '@/src/utils/formatters';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button, Card, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
 export default function TimerScreen() {
   const theme = useTheme();
-  const { timer, currentSession } = useSessionStore();
   const { checkedInSpot } = useLocationStore();
+  const { elapsed, isRunning, isPaused } = useTimer();
+  const {
+    currentSession,
+    beginSession,
+    pauseSession,
+    resumeSession,
+    finishSession,
+  } = useSession();
+  const [isStarting, setIsStarting] = useState(false);
 
-  const isActive = timer.isRunning;
-  const isPaused = timer.isPaused;
+  const isActive = isRunning;
+
+  async function handleStart() {
+    setIsStarting(true);
+    try {
+      await beginSession();
+    } finally {
+      setIsStarting(false);
+    }
+  }
+
+  function handlePauseResume() {
+    if (isPaused) {
+      resumeSession();
+    } else {
+      pauseSession();
+    }
+  }
+
+  async function handleStop() {
+    await finishSession();
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -38,7 +68,9 @@ export default function TimerScreen() {
             styles.timerCircle,
             {
               backgroundColor: isActive
-                ? theme.colors.primaryContainer
+                ? isPaused
+                  ? theme.colors.tertiaryContainer
+                  : theme.colors.primaryContainer
                 : theme.colors.surfaceVariant,
             },
           ]}
@@ -48,17 +80,28 @@ export default function TimerScreen() {
             variant="displayLarge"
             style={[
               styles.timerText,
-              { color: isActive ? theme.colors.primary : theme.colors.onSurfaceVariant },
+              {
+                color: isActive
+                  ? isPaused
+                    ? theme.colors.tertiary
+                    : theme.colors.primary
+                  : theme.colors.onSurfaceVariant,
+              },
             ]}
           >
-            {formatTimer(timer.elapsed)}
+            {formatTimer(elapsed)}
           </Text>
-          {isActive && (
+          {isActive && !isPaused && (
             <Text variant="bodySmall" style={{ color: theme.colors.onPrimaryContainer }}>
               학습 중...
             </Text>
           )}
-          {!isActive && timer.elapsed === 0 && (
+          {isActive && isPaused && (
+            <Text variant="bodySmall" style={{ color: theme.colors.tertiary }}>
+              일시정지
+            </Text>
+          )}
+          {!isActive && elapsed === 0 && (
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
               시작 버튼을 눌러주세요
             </Text>
@@ -72,11 +115,12 @@ export default function TimerScreen() {
           <Button
             mode="contained"
             icon="play"
-            onPress={() => {}}
+            onPress={handleStart}
             style={styles.mainButton}
             contentStyle={styles.mainButtonContent}
             labelStyle={styles.mainButtonLabel}
-            disabled={!checkedInSpot}
+            disabled={!checkedInSpot || isStarting}
+            loading={isStarting}
           >
             학습 시작
           </Button>
@@ -85,7 +129,7 @@ export default function TimerScreen() {
             <Button
               mode="outlined"
               icon={isPaused ? 'play' : 'pause'}
-              onPress={() => {}}
+              onPress={handlePauseResume}
               style={styles.controlButton}
               contentStyle={styles.controlButtonContent}
             >
@@ -94,7 +138,7 @@ export default function TimerScreen() {
             <Button
               mode="contained"
               icon="stop"
-              onPress={() => {}}
+              onPress={handleStop}
               style={[styles.controlButton, { backgroundColor: theme.colors.error }]}
               contentStyle={styles.controlButtonContent}
             >
@@ -124,6 +168,12 @@ export default function TimerScreen() {
             <View style={styles.infoRow}>
               <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>GPS 샘플</Text>
               <Text variant="bodyMedium">{currentSession.gpsSnapshots.length}개</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>상태</Text>
+              <Text variant="bodyMedium">
+                {isPaused ? '⏸ 일시정지' : '▶ 학습 중'}
+              </Text>
             </View>
           </Card.Content>
         </Card>
