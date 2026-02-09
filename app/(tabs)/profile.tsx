@@ -1,0 +1,166 @@
+import { StyleSheet, View, ScrollView } from 'react-native';
+import { Text, Card, Button, Surface, useTheme, Icon, Avatar, Divider, List } from 'react-native-paper';
+import { useAuthStore } from '@/src/stores/authStore';
+import { useWalletStore } from '@/src/stores/walletStore';
+import { truncateAddress, formatHours } from '@/src/utils/formatters';
+import { SEPOLIA_EXPLORER_URL } from '@/src/utils/constants';
+
+export default function ProfileScreen() {
+  const theme = useTheme();
+  const { user } = useAuthStore();
+  const { isConnected, address } = useWalletStore();
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      contentContainerStyle={styles.content}
+    >
+      {/* Profile Header */}
+      <Surface style={[styles.profileHeader, { backgroundColor: theme.colors.surface }]} elevation={1}>
+        <Avatar.Icon
+          size={72}
+          icon="account"
+          style={{ backgroundColor: theme.colors.primaryContainer }}
+          color={theme.colors.primary}
+        />
+        <Text variant="titleLarge" style={{ fontWeight: '700', marginTop: 12 }}>
+          {user?.displayName ?? '게스트'}
+        </Text>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+          {user?.email ?? '로그인이 필요합니다'}
+        </Text>
+        {user && (
+          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
+            총 {formatHours(user.totalStudySeconds ?? 0)}시간 학습
+          </Text>
+        )}
+      </Surface>
+
+      {/* Wallet Section */}
+      <Text variant="titleMedium" style={[styles.sectionTitle, { color: theme.colors.onBackground }]}>
+        블록체인 지갑
+      </Text>
+      <Card style={styles.card}>
+        <Card.Content>
+          {isConnected && address ? (
+            <View>
+              <View style={styles.walletRow}>
+                <Icon source="wallet" size={20} color={theme.colors.secondary} />
+                <Text variant="bodyMedium" style={{ marginLeft: 8, fontFamily: 'SpaceMono' }}>
+                  {truncateAddress(address, 6)}
+                </Text>
+              </View>
+              <View style={[styles.walletRow, { marginTop: 8 }]}>
+                <Icon source="ethereum" size={20} color={theme.colors.onSurfaceVariant} />
+                <Text variant="bodySmall" style={{ marginLeft: 8, color: theme.colors.onSurfaceVariant }}>
+                  Sepolia 테스트넷
+                </Text>
+              </View>
+              <Button mode="outlined" style={{ marginTop: 12 }} icon="link-off">
+                연결 해제
+              </Button>
+            </View>
+          ) : (
+            <View style={styles.walletEmpty}>
+              <Icon source="wallet-outline" size={40} color={theme.colors.onSurfaceVariant} />
+              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 8 }}>
+                지갑을 연결하면 학습 기록을 블록체인에 저장할 수 있습니다
+              </Text>
+              <Button mode="contained" style={{ marginTop: 16 }} icon="wallet-plus">
+                지갑 연결
+              </Button>
+            </View>
+          )}
+        </Card.Content>
+      </Card>
+
+      {/* Settings */}
+      <Text variant="titleMedium" style={[styles.sectionTitle, { color: theme.colors.onBackground }]}>
+        설정
+      </Text>
+      <Card style={styles.card}>
+        <List.Item
+          title="알림 설정"
+          left={(props) => <List.Icon {...props} icon="bell-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        />
+        <Divider />
+        <List.Item
+          title="위치 권한"
+          left={(props) => <List.Icon {...props} icon="crosshairs-gps" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        />
+        <Divider />
+        <List.Item
+          title="개인정보 처리방침"
+          left={(props) => <List.Icon {...props} icon="shield-account-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        />
+        <Divider />
+        <List.Item
+          title="Sepolia 테스트넷 가이드"
+          left={(props) => <List.Icon {...props} icon="information-outline" />}
+          right={(props) => <List.Icon {...props} icon="chevron-right" />}
+        />
+      </Card>
+
+      {/* Auth */}
+      <View style={styles.authSection}>
+        {user ? (
+          <Button mode="text" textColor={theme.colors.error} icon="logout">
+            로그아웃
+          </Button>
+        ) : (
+          <Button mode="contained" icon="login">
+            로그인
+          </Button>
+        )}
+      </View>
+
+      <Text variant="bodySmall" style={styles.version}>
+        StudyProof v1.0.0 · Sepolia Testnet
+      </Text>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  profileHeader: {
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  card: {
+    borderRadius: 12,
+    marginBottom: 24,
+  },
+  walletRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  walletEmpty: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  authSection: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  version: {
+    textAlign: 'center',
+    opacity: 0.5,
+    marginBottom: 16,
+  },
+});

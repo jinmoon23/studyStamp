@@ -1,35 +1,46 @@
 import { StatusBar } from 'expo-status-bar';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Divider, Icon, Text, useTheme } from 'react-native-paper';
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+export default function SessionDetailModal() {
+  const theme = useTheme();
 
-export default function ModalScreen() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Modal</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/modal.tsx" />
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      contentContainerStyle={styles.content}
+    >
+      <View style={styles.header}>
+        <Icon source="notebook-check" size={32} color={theme.colors.primary} />
+        <Text variant="titleLarge" style={{ fontWeight: '700', marginTop: 8 }}>
+          세션 상세
+        </Text>
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          세션 상세 정보는 Phase 4 이후에 구현됩니다
+        </Text>
+      </View>
 
-      {/* Use a light status bar on iOS to account for the black space above the modal */}
+      <Divider style={{ marginVertical: 16 }} />
+
+      <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>
+        여기에 세션 데이터, GPS 검증 결과,{'\n'}온체인 기록 정보가 표시됩니다.
+      </Text>
+
       <StatusBar style={Platform.OS === 'ios' ? 'light' : 'auto'} />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  content: {
+    padding: 24,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
+  header: {
+    alignItems: 'center',
+    paddingTop: 16,
   },
 });
