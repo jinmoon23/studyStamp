@@ -1,5 +1,6 @@
 {
   "expo": {
+    "owner": "jinmoon23",
     "name": "StudyProof",
     "slug": "studyproof",
     "version": "1.0.0",
@@ -20,7 +21,9 @@
         "NSLocationWhenInUseUsageDescription": "학습 장소 체크인을 위해 위치 권한이 필요합니다.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "백그라운드 학습 검증을 위해 '항상 허용' 권한이 필요합니다.",
         "NSLocationAlwaysUsageDescription": "백그라운드에서 학습 위치를 검증합니다.",
-        "UIBackgroundModes": ["location"]
+        "UIBackgroundModes": [
+          "location"
+        ]
       }
     },
     "android": {
@@ -36,7 +39,12 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_BACKGROUND_LOCATION",
         "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "FOREGROUND_SERVICE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "web": {
@@ -60,6 +68,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c0df5cd1-92cf-413a-b9e7-0b4dfd6430e7"
+      }
     }
   }
 }

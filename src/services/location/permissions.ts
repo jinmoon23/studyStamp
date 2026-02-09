@@ -1,6 +1,6 @@
-import * as Location from 'expo-location';
-import { Alert, Linking, Platform } from 'react-native';
 import { useLocationStore } from '@/src/stores/locationStore';
+import * as Location from 'expo-location';
+import { Alert, Linking } from 'react-native';
 
 /**
  * Request foreground location permission
@@ -75,11 +75,14 @@ export async function checkPermissions(): Promise<{
 
 /**
  * Get current location with high accuracy
+ * Always checks native permission status first to avoid Info.plist errors
  */
 export async function getCurrentLocation(): Promise<Location.LocationObject | null> {
   try {
-    const hasPermission = useLocationStore.getState().foregroundPermission;
-    if (!hasPermission) {
+    // Always check native permission status (store state may be stale)
+    const { status } = await Location.getForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      console.warn('[Location] Foreground permission not granted, requesting...');
       const granted = await requestForegroundPermission();
       if (!granted) return null;
     }

@@ -3,7 +3,6 @@ import { useAuthStore } from '@/src/stores/authStore';
 import { useSessionStore } from '@/src/stores/sessionStore';
 import { formatDuration } from '@/src/utils/formatters';
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
@@ -14,9 +13,7 @@ export default function HomeScreen() {
   const { currentSession } = useSessionStore();
   const { nearbySpots, checkedInSpot, isLoading, isCheckingIn, refreshLocation, checkIn, checkOut } = useLocation();
 
-  useEffect(() => {
-    refreshLocation();
-  }, []);
+  // Initial location refresh is handled inside useLocation hook after permission check
 
   const totalStudySeconds = user?.totalStudySeconds ?? 0;
   const streakDays = user?.streakDays ?? 0;

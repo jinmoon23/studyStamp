@@ -26,13 +26,18 @@ export function useLocation() {
   const [isCheckingIn, setIsCheckingIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Check permissions on mount
+  // Check permissions on mount and refresh location once granted
   useEffect(() => {
-    checkPermissions();
+    (async () => {
+      const perms = await checkPermissions();
+      if (perms.foreground) {
+        refreshLocationInner();
+      }
+    })();
   }, []);
 
-  // Refresh current location and nearby spots
-  const refreshLocation = useCallback(async () => {
+  // Inner refresh (no permission gate, called after permission confirmed)
+  const refreshLocationInner = useCallback(async () => {
     setIsLoading(true);
     setError(null);
 
@@ -55,6 +60,19 @@ export function useLocation() {
       setIsLoading(false);
     }
   }, [setNearbySpots]);
+
+  // Public refresh (checks permission first)
+  const refreshLocation = useCallback(async () => {
+    const perms = await checkPermissions();
+    if (!perms.foreground) {
+      const granted = await requestForegroundPermission();
+      if (!granted) {
+        setError('위치 권한이 필요합니다');
+        return;
+      }
+    }
+    await refreshLocationInner();
+  }, [refreshLocationInner]);
 
   // Check in to a study spot
   const checkIn = useCallback(async (spot: StudySpot) => {
