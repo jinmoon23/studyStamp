@@ -1,9 +1,10 @@
+import ValidationResultCard from '@/src/components/session/ValidationResultCard';
 import { useSession } from '@/src/hooks/useSession';
 import { useTimer } from '@/src/hooks/useTimer';
 import { useLocationStore } from '@/src/stores/locationStore';
 import { formatTimer } from '@/src/utils/formatters';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { Button, Card, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
 export default function TimerScreen() {
@@ -16,6 +17,10 @@ export default function TimerScreen() {
     pauseSession,
     resumeSession,
     finishSession,
+    lastValidation,
+    lastSessionHash,
+    showValidation,
+    dismissValidation,
   } = useSession();
   const [isStarting, setIsStarting] = useState(false);
 
@@ -178,6 +183,28 @@ export default function TimerScreen() {
           </Card.Content>
         </Card>
       )}
+
+      {/* Validation Result Modal */}
+      <Modal
+        visible={showValidation && !!lastValidation}
+        transparent
+        animationType="slide"
+        onRequestClose={dismissValidation}
+      >
+        <View style={styles.modalOverlay}>
+          {lastValidation && (
+            <ValidationResultCard
+              validation={lastValidation}
+              sessionHash={lastSessionHash}
+              onDismiss={dismissValidation}
+              onRecordOnChain={() => {
+                // Will be implemented in Phase 6 (blockchain)
+                dismissValidation();
+              }}
+            />
+          )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -244,5 +271,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 4,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
   },
 });

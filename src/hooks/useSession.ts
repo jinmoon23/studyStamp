@@ -1,23 +1,29 @@
-import { useCallback } from 'react';
-import { Alert } from 'react-native';
-import { useSessionStore } from '@/src/stores/sessionStore';
-import { useLocationStore } from '@/src/stores/locationStore';
-import { useAuthStore } from '@/src/stores/authStore';
-import { getCurrentLocation } from '@/src/services/location/permissions';
+import { validateSession } from '@/src/services/firebase/functions';
 import { startBackgroundTracking, stopBackgroundTracking } from '@/src/services/location/background';
 import { checkOut } from '@/src/services/location/checkin';
+import { getCurrentLocation } from '@/src/services/location/permissions';
+import { useAuthStore } from '@/src/stores/authStore';
+import { useLocationStore } from '@/src/stores/locationStore';
+import { useSessionStore } from '@/src/stores/sessionStore';
+import type { GpsSnapshot, SessionValidation, StudySession } from '@/src/types';
 import { MIN_SESSION_DURATION } from '@/src/types';
-import type { StudySession, GpsSnapshot } from '@/src/types';
+import { generateSessionHash } from '@/src/utils/hash';
+import { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 
 /**
  * Session management hook
  * Handles creating, running, and ending study sessions
  */
 export function useSession() {
-  const { currentSession, timer, startSession, endSession, updateTimer } =
+  const { currentSession, timer, startSession, endSession, updateTimer, updateSessionInHistory } =
     useSessionStore();
   const { checkedInSpot, backgroundPermission } = useLocationStore();
   const { user } = useAuthStore();
+
+  const [lastValidation, setLastValidation] = useState<SessionValidation | null>(null);
+  const [lastSessionHash, setLastSessionHash] = useState<string | null>(null);
+  const [showValidation, setShowValidation] = useState(false);
 
   /**
    * Start a new study session
@@ -122,6 +128,9 @@ export function useSession() {
   }, [currentSession, timer.elapsed]);
 
   const doEndSession = useCallback(async () => {
+    // Save spot reference before checkout
+    const spot = useLocationStore.getState().checkedInSpot;
+
     // Stop background tracking
     await stopBackgroundTracking();
 
@@ -146,10 +155,39 @@ export function useSession() {
 
     console.log('[Session] Ended');
 
-    // Return the completed session for validation
+    // Get the completed session
     const { recentSessions } = useSessionStore.getState();
-    return recentSessions[0] ?? null;
-  }, [endSession]);
+    const completedSession = recentSessions[0] ?? null;
+
+    if (completedSession) {
+      // Run off-chain validation
+      try {
+        const validation = await validateSession(completedSession, spot);
+        setLastValidation(validation);
+
+        // Generate session hash
+        const hash = await generateSessionHash(completedSession);
+        setLastSessionHash(hash);
+
+        // Update session in history with validation result
+        updateSessionInHistory(completedSession.id, {
+          validation,
+          status: validation.isValid ? 'validated' : 'invalid',
+        });
+
+        setShowValidation(true);
+        console.log(`[Session] Validation: ${validation.isValid ? 'VALID' : 'INVALID'}, hash: ${hash.slice(0, 18)}...`);
+      } catch (err) {
+        console.error('[Session] Validation error:', err);
+      }
+    }
+
+    return completedSession;
+  }, [endSession, updateSessionInHistory]);
+
+  const dismissValidation = useCallback(() => {
+    setShowValidation(false);
+  }, []);
 
   return {
     currentSession,
@@ -157,9 +195,13 @@ export function useSession() {
     isActive: timer.isRunning,
     isPaused: timer.isPaused,
     elapsed: timer.elapsed,
+    lastValidation,
+    lastSessionHash,
+    showValidation,
     beginSession,
     pauseSession,
     resumeSession,
     finishSession,
+    dismissValidation,
   };
 }
