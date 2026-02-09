@@ -1,14 +1,23 @@
+import { signInAsGuest } from '@/src/services/firebase/auth';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, Button, useTheme, Icon, Surface } from 'react-native-paper';
+import { ActivityIndicator, Button, Icon, Text, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
 
 export default function LoginScreen() {
   const theme = useTheme();
+  const [isLoading, setIsLoading] = useState(false);
 
-  function handleGuestLogin() {
-    // MVP: Skip auth, go to main tabs
-    router.replace('/(tabs)');
+  async function handleGuestLogin() {
+    setIsLoading(true);
+    try {
+      await signInAsGuest();
+      // Navigation is handled by useProtectedRoute in root layout
+    } catch (error) {
+      console.error('[Login] Guest login failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -56,13 +65,16 @@ export default function LoginScreen() {
           mode="text"
           onPress={handleGuestLogin}
           style={{ marginTop: 8 }}
+          disabled={isLoading}
         >
-          게스트로 둘러보기
+          {isLoading ? '로그인 중...' : '게스트로 둘러보기'}
         </Button>
+
+        {isLoading && <ActivityIndicator style={{ marginTop: 8 }} />}
 
         <Text variant="bodySmall" style={styles.disclaimer}>
           로그인하면 학습 기록이 클라우드에 안전하게 저장됩니다.{'\n'}
-          Firebase Auth 연동은 Phase 2에서 구현됩니다.
+          Google/Apple 로그인은 Firebase 설정 후 활성화됩니다.
         </Text>
       </View>
     </SafeAreaView>

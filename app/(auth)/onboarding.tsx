@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { StyleSheet, View, Dimensions } from 'react-native';
-import { Text, Button, useTheme, Icon } from 'react-native-paper';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { requestBackgroundPermission, requestForegroundPermission } from '@/src/services/location/permissions';
 import { useAuthStore } from '@/src/stores/authStore';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Dimensions, StyleSheet, View } from 'react-native';
+import { Button, Icon, Text, useTheme } from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
 
@@ -13,7 +14,11 @@ interface OnboardingStep {
   description: string;
 }
 
-const STEPS: OnboardingStep[] = [
+interface OnboardingStepData extends OnboardingStep {
+  isPermission?: boolean;
+}
+
+const STEPS: OnboardingStepData[] = [
   {
     icon: 'map-marker-check',
     title: '학습 장소에서 체크인',
@@ -32,6 +37,13 @@ const STEPS: OnboardingStep[] = [
     description:
       '검증된 학습 기록을 이더리움 Sepolia 테스트넷에\n해시로 저장하여 위변조 불가능한 증명을 만듭니다.',
   },
+  {
+    icon: 'crosshairs-gps',
+    title: '위치 권한 허용',
+    description:
+      '정확한 학습 장소 인증을 위해\n위치 접근 권한이 필요합니다.\n\'항상 허용\'을 선택하면 백그라운드 검증이 가능합니다.',
+    isPermission: true,
+  },
 ];
 
 export default function OnboardingScreen() {
@@ -42,7 +54,14 @@ export default function OnboardingScreen() {
   const step = STEPS[currentStep];
   const isLast = currentStep === STEPS.length - 1;
 
-  function handleNext() {
+  async function handleNext() {
+    const currentStepData = STEPS[currentStep];
+
+    if (currentStepData.isPermission) {
+      await requestForegroundPermission();
+      await requestBackgroundPermission();
+    }
+
     if (isLast) {
       setOnboardingComplete(true);
       router.replace('/(auth)/login');
@@ -109,7 +128,7 @@ export default function OnboardingScreen() {
           contentStyle={styles.nextButtonContent}
           labelStyle={{ fontSize: 16, fontWeight: '700' }}
         >
-          {isLast ? '시작하기' : '다음'}
+          {step.isPermission ? '권한 허용하기' : isLast ? '시작하기' : '다음'}
         </Button>
       </View>
     </SafeAreaView>

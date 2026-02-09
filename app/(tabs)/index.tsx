@@ -1,15 +1,22 @@
+import { useLocation } from '@/src/hooks/useLocation';
 import { useAuthStore } from '@/src/stores/authStore';
-import { useLocationStore } from '@/src/stores/locationStore';
 import { useSessionStore } from '@/src/stores/sessionStore';
 import { formatDuration } from '@/src/utils/formatters';
+import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, Icon, Surface, Text, useTheme } from 'react-native-paper';
 
 export default function HomeScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const { user } = useAuthStore();
-  const { nearbySpots, checkedInSpot } = useLocationStore();
   const { currentSession } = useSessionStore();
+  const { nearbySpots, isLoading, refreshLocation } = useLocation();
+
+  useEffect(() => {
+    refreshLocation();
+  }, []);
 
   const totalStudySeconds = user?.totalStudySeconds ?? 0;
   const streakDays = user?.streakDays ?? 0;
@@ -49,7 +56,7 @@ export default function HomeScreen() {
             <Text variant="bodyMedium" style={{ color: theme.colors.onSecondaryContainer, flex: 1, marginLeft: 8 }}>
               학습 세션 진행 중...
             </Text>
-            <Chip compact textStyle={{ fontSize: 12 }}>타이머로 이동</Chip>
+            <Chip compact textStyle={{ fontSize: 12 }} onPress={() => router.push('/(tabs)/timer')}>타이머로 이동</Chip>
           </Card.Content>
         </Card>
       )}
@@ -74,7 +81,13 @@ export default function HomeScreen() {
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4, textAlign: 'center' }}>
               위치 권한을 허용하고{'\n'}학습 장소 근처에서 앱을 열어주세요
             </Text>
-            <Button mode="outlined" style={{ marginTop: 16 }} icon="crosshairs-gps">
+            <Button
+              mode="outlined"
+              style={{ marginTop: 16 }}
+              icon="crosshairs-gps"
+              onPress={refreshLocation}
+              loading={isLoading}
+            >
               위치 새로고침
             </Button>
           </Card.Content>

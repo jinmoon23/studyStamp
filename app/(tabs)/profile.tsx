@@ -1,9 +1,9 @@
-import { StyleSheet, View, ScrollView } from 'react-native';
-import { Text, Card, Button, Surface, useTheme, Icon, Avatar, Divider, List } from 'react-native-paper';
+import { signOut } from '@/src/services/firebase/auth';
 import { useAuthStore } from '@/src/stores/authStore';
 import { useWalletStore } from '@/src/stores/walletStore';
-import { truncateAddress, formatHours } from '@/src/utils/formatters';
-import { SEPOLIA_EXPLORER_URL } from '@/src/utils/constants';
+import { formatHours, truncateAddress } from '@/src/utils/formatters';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Avatar, Button, Card, Divider, Icon, List, Surface, Text, useTheme } from 'react-native-paper';
 
 export default function ProfileScreen() {
   const theme = useTheme();
@@ -107,7 +107,7 @@ export default function ProfileScreen() {
       {/* Auth */}
       <View style={styles.authSection}>
         {user ? (
-          <Button mode="text" textColor={theme.colors.error} icon="logout">
+          <Button mode="text" textColor={theme.colors.error} icon="logout" onPress={signOut}>
             로그아웃
           </Button>
         ) : (
