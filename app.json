@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "studyStamp",
-    "slug": "studyStamp",
+    "name": "StudyProof",
+    "slug": "studyproof",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -14,15 +14,30 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.studyproof.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "학습 장소 체크인을 위해 위치 권한이 필요합니다.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "백그라운드 학습 검증을 위해 '항상 허용' 권한이 필요합니다.",
+        "NSLocationAlwaysUsageDescription": "백그라운드에서 학습 위치를 검증합니다.",
+        "UIBackgroundModes": ["location"]
+      }
     },
     "android": {
+      "package": "com.studyproof.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -31,7 +46,18 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "StudyProof가 백그라운드에서 학습 위치를 검증하기 위해 위치 권한이 필요합니다.",
+          "locationAlwaysPermission": "학습 세션 중 백그라운드 위치 검증을 위해 '항상 허용'이 필요합니다.",
+          "locationWhenInUsePermission": "학습 장소 체크인을 위해 위치 권한이 필요합니다.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-crypto"
     ],
     "experiments": {
       "typedRoutes": true
