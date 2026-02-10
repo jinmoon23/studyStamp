@@ -1,30 +1,29 @@
 import { useCrew } from '@/src/hooks/useCrew';
 import type { RoomMode, RoomPreview } from '@/src/types/crew';
+import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
-  FlatList,
-  Keyboard,
-  Modal,
-  RefreshControl,
-  StyleSheet,
-  TouchableWithoutFeedback,
-  View,
+    Alert,
+    FlatList,
+    Keyboard,
+    Modal,
+    RefreshControl,
+    StyleSheet,
+    TouchableWithoutFeedback,
+    View,
 } from 'react-native';
 import {
-  Button,
-  Card,
-  Chip,
-  Divider,
-  FAB,
-  Icon,
-  IconButton,
-  RadioButton,
-  SegmentedButtons,
-  Surface,
-  Text,
-  TextInput,
-  useTheme,
+    Button,
+    Card,
+    Chip,
+    Divider,
+    FAB,
+    Icon,
+    RadioButton,
+    Surface,
+    Text,
+    TextInput,
+    useTheme
 } from 'react-native-paper';
 
 const MODE_INFO: Record<RoomMode, { label: string; icon: string; desc: string }> = {
@@ -55,9 +54,13 @@ export default function CrewLobbyScreen() {
   const [newRoomMode, setNewRoomMode] = useState<RoomMode>('classic');
   const [newRoomMax, setNewRoomMax] = useState('4');
 
+  const navigation = useNavigation();
   useEffect(() => {
-    refreshRooms();
-  }, []);
+    const unsubscribe = navigation.addListener('focus', () => {
+      refreshRooms();
+    });
+    return unsubscribe;
+  }, [navigation, refreshRooms]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

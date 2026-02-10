@@ -3,11 +3,12 @@ import { useAuthStore } from '@/src/stores/authStore';
 import type { User } from '@/src/types';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import {
-  signOut as firebaseSignOut,
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithCredential,
+    signOut as firebaseSignOut,
+    getAuth,
+    GoogleAuthProvider,
+    onAuthStateChanged,
+    signInAnonymously,
+    signInWithCredential,
 } from 'firebase/auth';
 
 // ============================================
@@ -65,13 +66,36 @@ export function createGuestUser(): User {
 }
 
 /**
- * Sign in as guest (no Firebase required)
+ * Sign in as guest (Firebase Anonymous Auth for RTDB access)
  */
 export async function signInAsGuest(): Promise<User> {
-  const guestUser = createGuestUser();
-  const { setUser } = useAuthStore.getState();
-  setUser(guestUser);
-  return guestUser;
+  try {
+    const userCredential = await signInAnonymously(firebaseAuth);
+    const fbUser = userCredential.user;
+    console.log('[Auth] Anonymous sign-in success:', fbUser.uid);
+
+    const now = Date.now();
+    const guestUser: User = {
+      uid: fbUser.uid,
+      displayName: '게스트',
+      email: null,
+      photoURL: null,
+      walletAddress: null,
+      totalStudySeconds: 0,
+      streakDays: 0,
+      longestStreak: 0,
+      lastStudyDate: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    useAuthStore.getState().setUser(guestUser);
+    return guestUser;
+  } catch (error) {
+    console.error('[Auth] Anonymous sign-in failed, falling back to local:', error);
+    const guestUser = createGuestUser();
+    useAuthStore.getState().setUser(guestUser);
+    return guestUser;
+  }
 }
 
 /**

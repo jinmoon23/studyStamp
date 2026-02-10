@@ -1,28 +1,21 @@
 import { database } from '@/src/config/firebase';
-import {
-  ref,
-  set,
-  get,
-  update,
-  remove,
-  push,
-  query,
-  orderByChild,
-  equalTo,
-  serverTimestamp,
-  onValue,
-  off,
-} from 'firebase/database';
 import type {
-  RoomMeta,
-  RoomMode,
-  CrewMember,
-  CrewTimer,
-  GameState,
-  Room,
-  RoomPreview,
+    CrewMember,
+    CrewTimer,
+    Room,
+    RoomMeta,
+    RoomMode,
+    RoomPreview
 } from '@/src/types/crew';
 import { CREW_CONSTANTS } from '@/src/types/crew';
+import {
+    get,
+    push,
+    ref,
+    remove,
+    set,
+    update
+} from 'firebase/database';
 
 // ============================================
 // Room CRUD Operations
@@ -97,24 +90,36 @@ export async function createRoom(params: {
     online: true,
   };
 
-  await set(roomRef, {
-    meta,
-    timer,
-    members: { [hostUid]: hostMember },
-    chat: {},
-    game: null,
-  });
+  try {
+    await set(roomRef, {
+      meta,
+      timer,
+      members: { [hostUid]: hostMember },
+      chat: {},
+      game: null,
+    });
+    console.log('[roomService] Room created:', roomId);
+  } catch (err) {
+    console.error('[roomService] Failed to write room:', err);
+    throw err;
+  }
 
   // Also write to room index for lobby listing
-  await set(ref(database, `roomIndex/${roomId}`), {
-    roomName,
-    hostName,
-    mode,
-    status: 'waiting',
-    memberCount: 1,
-    maxPlayers,
-    createdAt: now,
-  });
+  try {
+    await set(ref(database, `roomIndex/${roomId}`), {
+      roomName,
+      hostName,
+      mode,
+      status: 'waiting',
+      memberCount: 1,
+      maxPlayers,
+      createdAt: now,
+    });
+    console.log('[roomService] Room index written:', roomId);
+  } catch (err) {
+    console.error('[roomService] Failed to write roomIndex:', err);
+    throw err;
+  }
 
   return roomId;
 }
