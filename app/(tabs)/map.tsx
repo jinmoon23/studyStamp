@@ -1,23 +1,26 @@
-import { useStudySpotStore } from '@/src/stores/studySpotStore';
-import { useLocationStore } from '@/src/stores/locationStore';
-import { getCurrentLocation } from '@/src/services/location/permissions';
 import { checkInToSpot } from '@/src/services/location/checkin';
+import { getCurrentLocation } from '@/src/services/location/permissions';
 import { haversineDistance } from '@/src/services/location/validation';
+import { useLocationStore } from '@/src/stores/locationStore';
+import { useStudySpotStore } from '@/src/stores/studySpotStore';
 import type { StudySpot } from '@/src/types';
 import { GEOFENCE_RADIUS } from '@/src/types';
+import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   StyleSheet,
   TouchableOpacity,
   TouchableWithoutFeedback,
-  View,
+  View
 } from 'react-native';
-import MapView, { Marker, Circle, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
+import MapView, { Circle, Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
 import {
   Button,
   Chip,
@@ -66,9 +69,134 @@ export default function MapScreen() {
   const [isCheckingIn, setIsCheckingIn] = useState(false);
   const [distanceToSelected, setDistanceToSelected] = useState<number | null>(null);
 
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<{
+    name: string;
+    address: string;
+    latitude: number;
+    longitude: number;
+  }[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Center map on current location on mount
   useEffect(() => {
     goToCurrentLocation();
+  }, []);
+
+  // Search location using native geocoder
+  const handleSearch = useCallback(async (query: string) => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+
+    setIsSearching(true);
+    setShowSearchResults(true);
+
+    try {
+      const geocoded = await Location.geocodeAsync(trimmed);
+
+      if (geocoded.length === 0) {
+        setSearchResults([]);
+        setIsSearching(false);
+        return;
+      }
+
+      // Reverse geocode each result to get address details
+      const results = await Promise.all(
+        geocoded.slice(0, 5).map(async (geo) => {
+          try {
+            const reverse = await Location.reverseGeocodeAsync({
+              latitude: geo.latitude,
+              longitude: geo.longitude,
+            });
+            const addr = reverse[0];
+            const addressParts = [
+              addr?.city,
+              addr?.district,
+              addr?.street,
+              addr?.streetNumber,
+            ].filter(Boolean);
+            const placeName = addr?.name || trimmed;
+
+            return {
+              name: placeName,
+              address: addressParts.join(' ') || `${geo.latitude.toFixed(4)}, ${geo.longitude.toFixed(4)}`,
+              latitude: geo.latitude,
+              longitude: geo.longitude,
+            };
+          } catch {
+            return {
+              name: trimmed,
+              address: `${geo.latitude.toFixed(4)}, ${geo.longitude.toFixed(4)}`,
+              latitude: geo.latitude,
+              longitude: geo.longitude,
+            };
+          }
+        })
+      );
+
+      setSearchResults(results);
+    } catch (err) {
+      console.error('[Map] Search error:', err);
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  // Debounced search on text change
+  const handleSearchQueryChange = useCallback((text: string) => {
+    setSearchQuery(text);
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    searchTimeoutRef.current = setTimeout(() => handleSearch(text), 500);
+  }, [handleSearch]);
+
+  // Select a search result → navigate map + open register modal
+  const handleSelectSearchResult = useCallback((result: typeof searchResults[0]) => {
+    Keyboard.dismiss();
+    setShowSearchResults(false);
+
+    const targetRegion: Region = {
+      latitude: result.latitude,
+      longitude: result.longitude,
+      latitudeDelta: 0.005,
+      longitudeDelta: 0.005,
+    };
+    setRegion(targetRegion);
+    mapRef.current?.animateToRegion(targetRegion, 800);
+
+    // Pre-fill registration modal
+    setNewSpotCoord({ latitude: result.latitude, longitude: result.longitude });
+    setNewSpotName(result.name);
+    setNewSpotAddress(result.address);
+
+    // Auto-detect category from name
+    const lower = result.name.toLowerCase();
+    if (lower.includes('도서관') || lower.includes('library')) {
+      setNewSpotCategory('library');
+    } else if (lower.includes('카페') || lower.includes('cafe') || lower.includes('스타벅스') || lower.includes('투썸')) {
+      setNewSpotCategory('cafe');
+    } else if (lower.includes('코워킹') || lower.includes('위워크') || lower.includes('wework')) {
+      setNewSpotCategory('coworking');
+    } else {
+      setNewSpotCategory('other');
+    }
+
+    // Open register modal after a short delay for map animation
+    setTimeout(() => setShowRegisterModal(true), 900);
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setShowSearchResults(false);
+    Keyboard.dismiss();
   }, []);
 
   const goToCurrentLocation = useCallback(async () => {
@@ -253,6 +381,66 @@ export default function MapScreen() {
         )}
       </MapView>
 
+      {/* Search Bar */}
+      <View style={[styles.searchContainer, { top: Platform.OS === 'ios' ? 56 : 16 }]}>
+        <Surface style={[styles.searchBar, { backgroundColor: theme.colors.surface }]} elevation={3}>
+          <Icon source="magnify" size={20} color={theme.colors.onSurfaceVariant} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="장소 검색 (예: 송파도서관)"
+            placeholderTextColor={theme.colors.onSurfaceVariant}
+            value={searchQuery}
+            onChangeText={handleSearchQueryChange}
+            onSubmitEditing={() => handleSearch(searchQuery)}
+            returnKeyType="search"
+            autoCorrect={false}
+          />
+          {isSearching && <ActivityIndicator size="small" color={theme.colors.primary} />}
+          {searchQuery.length > 0 && !isSearching && (
+            <IconButton icon="close" size={18} onPress={clearSearch} style={{ margin: 0 }} />
+          )}
+        </Surface>
+
+        {/* Search Results Dropdown */}
+        {showSearchResults && searchResults.length > 0 && (
+          <Surface style={[styles.searchResults, { backgroundColor: theme.colors.surface }]} elevation={4}>
+            {searchResults.map((result, index) => (
+              <Pressable
+                key={`${result.latitude}_${result.longitude}_${index}`}
+                style={({ pressed }) => [
+                  styles.searchResultItem,
+                  pressed && { backgroundColor: theme.colors.surfaceVariant },
+                  index < searchResults.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.outlineVariant },
+                ]}
+                onPress={() => handleSelectSearchResult(result)}
+              >
+                <Icon source="map-marker" size={20} color={theme.colors.primary} />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text variant="bodyMedium" style={{ fontWeight: '600', color: theme.colors.onSurface }}>
+                    {result.name}
+                  </Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 1 }}>
+                    {result.address}
+                  </Text>
+                </View>
+                <Icon source="chevron-right" size={18} color={theme.colors.onSurfaceVariant} />
+              </Pressable>
+            ))}
+          </Surface>
+        )}
+
+        {showSearchResults && searchResults.length === 0 && !isSearching && searchQuery.length >= 2 && (
+          <Surface style={[styles.searchResults, { backgroundColor: theme.colors.surface }]} elevation={4}>
+            <View style={styles.noResults}>
+              <Icon source="map-search" size={24} color={theme.colors.onSurfaceVariant} />
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
+                검색 결과가 없습니다
+              </Text>
+            </View>
+          </Surface>
+        )}
+      </View>
+
       {/* My Location FAB */}
       <FAB
         icon="crosshairs-gps"
@@ -272,11 +460,11 @@ export default function MapScreen() {
       </Surface>
 
       {/* Long press hint */}
-      {mySpots.length === 0 && (
+      {mySpots.length === 0 && !showSearchResults && (
         <Surface style={[styles.hintBanner, { backgroundColor: theme.colors.primaryContainer }]} elevation={1}>
           <Icon source="gesture-tap-hold" size={20} color={theme.colors.onPrimaryContainer} />
           <Text variant="bodySmall" style={{ color: theme.colors.onPrimaryContainer, marginLeft: 8, flex: 1 }}>
-            지도를 길게 눌러 학습 장소를 등록하세요
+            장소를 검색하거나 지도를 길게 눌러 등록하세요
           </Text>
         </Surface>
       )}
@@ -450,6 +638,42 @@ const styles = StyleSheet.create({
   map: {
     flex: 1,
   },
+  searchContainer: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 10,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 14,
+    paddingRight: 6,
+    borderRadius: 28,
+    height: 48,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    marginLeft: 8,
+    marginRight: 4,
+    paddingVertical: 0,
+  },
+  searchResults: {
+    marginTop: 6,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  searchResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  noResults: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
   locationFab: {
     position: 'absolute',
     right: 16,
@@ -458,7 +682,7 @@ const styles = StyleSheet.create({
   },
   spotCount: {
     position: 'absolute',
-    top: 16,
+    top: Platform.OS === 'ios' ? 112 : 72,
     left: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,7 +692,7 @@ const styles = StyleSheet.create({
   },
   hintBanner: {
     position: 'absolute',
-    top: 16,
+    bottom: 80,
     left: 16,
     right: 16,
     flexDirection: 'row',
