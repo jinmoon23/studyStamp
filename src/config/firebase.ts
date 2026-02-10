@@ -9,7 +9,7 @@ export const firebaseConfig = {
   storageBucket: 'studyproof-53c22.firebasestorage.app',
   messagingSenderId: '873751063617',
   appId: '1:873751063617:ios:bc8a5f3900e39cc4276ac0',
-  databaseURL: 'https://studyproof-53c22-default-rtdb.asianortheast3.firebasedatabase.app',
+  databaseURL: 'https://studyproof-53c22-default-rtdb.firebaseio.com',
 };
 
 // Initialize Firebase (JS SDK)
