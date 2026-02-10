@@ -4,7 +4,7 @@ export const APP_VERSION = '1.0.0';
 
 // Blockchain
 export const SEPOLIA_CHAIN_ID = 11155111;
-export const SEPOLIA_RPC_URL = 'https://rpc.sepolia.org';
+export const SEPOLIA_RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com';
 export const SEPOLIA_EXPLORER_URL = 'https://sepolia.etherscan.io';
 
 // Contract addresses (to be filled after deployment)
