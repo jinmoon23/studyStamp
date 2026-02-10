@@ -1,8 +1,7 @@
 import { useWalletStore } from '@/src/stores/walletStore';
-import { SEPOLIA_EXPLORER_URL, STUDY_BADGE_SBT_CONTRACT_ADDRESS } from '@/src/utils/constants';
-import { STUDY_BADGE_SBT_ABI } from '@/src/config/web3';
 import type { BadgeType } from '@/src/types';
-import { BADGE_THRESHOLDS, BADGE_LABELS } from '@/src/types';
+import { BADGE_LABELS, BADGE_THRESHOLDS } from '@/src/types';
+import { STUDY_BADGE_SBT_CONTRACT_ADDRESS } from '@/src/utils/constants';
 
 // ============================================
 // SBT (Soulbound Token) Minting Service
@@ -12,6 +11,8 @@ const BADGE_TYPE_ENUM: Record<BadgeType, number> = {
   HOURS_100: 0,
   HOURS_500: 1,
   HOURS_1000: 2,
+  IMPOSTOR_HUNTER: 3,
+  CREW_VETERAN: 4,
 };
 
 export interface MintBadgeResult {

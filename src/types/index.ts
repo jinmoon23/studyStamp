@@ -83,10 +83,14 @@ export interface StudySession {
   validation: SessionValidation | null;
   onChain: OnChainRecord | null;
   createdAt: number;
+  // Crew mode fields
+  crewRoomId?: string;
+  multiplier?: number; // e.g. 1.5 for group study
+  gameResult?: 'crew_win' | 'impostor_win' | 'classic' | null;
 }
 
 // --- Badge / SBT ---
-export type BadgeType = 'HOURS_100' | 'HOURS_500' | 'HOURS_1000';
+export type BadgeType = 'HOURS_100' | 'HOURS_500' | 'HOURS_1000' | 'IMPOSTOR_HUNTER' | 'CREW_VETERAN';
 
 export interface Badge {
   id: string;
@@ -103,12 +107,16 @@ export const BADGE_THRESHOLDS: Record<BadgeType, number> = {
   HOURS_100: 100 * 3600,
   HOURS_500: 500 * 3600,
   HOURS_1000: 1000 * 3600,
+  IMPOSTOR_HUNTER: 5,  // 5 impostors caught
+  CREW_VETERAN: 50,    // 50 crew sessions
 };
 
 export const BADGE_LABELS: Record<BadgeType, string> = {
   HOURS_100: '100시간 학자',
   HOURS_500: '500시간 마스터',
   HOURS_1000: '1000시간 레전드',
+  IMPOSTOR_HUNTER: '임포스터 헌터',
+  CREW_VETERAN: '크루 베테랑',
 };
 
 // --- App State ---

@@ -62,6 +62,16 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="crew"
+        options={{
+          title: 'Crew',
+          headerTitle: 'Study Crew',
+          tabBarIcon: ({ color, size }) => (
+            <TabIcon name="account-group" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="timer"
         options={{
           title: '타이머',
@@ -74,6 +84,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
+          href: null,
           title: '대시보드',
           headerTitle: '학습 통계',
           tabBarIcon: ({ color, size }) => (

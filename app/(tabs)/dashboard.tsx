@@ -11,12 +11,16 @@ const BADGE_ICONS: Record<BadgeType, string> = {
   HOURS_100: 'medal-outline',
   HOURS_500: 'trophy-outline',
   HOURS_1000: 'crown-outline',
+  IMPOSTOR_HUNTER: 'magnify',
+  CREW_VETERAN: 'account-group',
 };
 
 const BADGE_COLORS: Record<BadgeType, string> = {
   HOURS_100: '#CD7F32',
   HOURS_500: '#C0C0C0',
   HOURS_1000: '#FFD700',
+  IMPOSTOR_HUNTER: '#E53935',
+  CREW_VETERAN: '#1E88E5',
 };
 
 export default function DashboardScreen() {
