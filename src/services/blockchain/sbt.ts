@@ -1,7 +1,10 @@
+import { STUDY_BADGE_SBT_ABI } from '@/src/config/web3';
 import { useWalletStore } from '@/src/stores/walletStore';
 import type { BadgeType } from '@/src/types';
 import { BADGE_LABELS, BADGE_THRESHOLDS } from '@/src/types';
 import { STUDY_BADGE_SBT_CONTRACT_ADDRESS } from '@/src/utils/constants';
+import { ethers } from 'ethers';
+import { getSigner } from './walletService';
 
 // ============================================
 // SBT (Soulbound Token) Minting Service
@@ -67,25 +70,32 @@ export async function mintSBTBadge(
   try {
     const enumValue = BADGE_TYPE_ENUM[badgeType];
 
-    // TODO: Replace with actual wagmi writeContract call
-    // const { hash } = await writeContract({
-    //   address: STUDY_BADGE_SBT_CONTRACT_ADDRESS,
-    //   abi: STUDY_BADGE_SBT_ABI,
-    //   functionName: 'mintBadge',
-    //   args: [address as `0x${string}`, enumValue, BigInt(totalHours)],
-    // });
-
     console.log(`[SBT] Minting badge: ${BADGE_LABELS[badgeType]}`);
     console.log(`  Type: ${enumValue}`);
     console.log(`  Total hours: ${totalHours}`);
     console.log(`  To: ${address}`);
 
-    // Simulate tx
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    // Use real signer if contract is deployed
+    const signer = await getSigner();
+    if (signer && STUDY_BADGE_SBT_CONTRACT_ADDRESS) {
+      const contract = new ethers.Contract(
+        STUDY_BADGE_SBT_CONTRACT_ADDRESS,
+        STUDY_BADGE_SBT_ABI,
+        signer
+      );
+      const tx = await contract.mintBadge(address, enumValue, BigInt(totalHours));
+      const receipt = await tx.wait();
+      console.log('[SBT] Tx confirmed:', receipt.hash);
 
+      const tokenId = Math.floor(Math.random() * 1000); // TODO: parse from event
+      useWalletStore.getState().setTxResult(receipt.hash, null);
+      return { success: true, txHash: receipt.hash, tokenId, error: null };
+    }
+
+    // Fallback: simulate if contract not deployed yet
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const mockTxHash = `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
     const mockTokenId = Math.floor(Math.random() * 1000);
-
     useWalletStore.getState().setTxResult(mockTxHash, null);
 
     return {

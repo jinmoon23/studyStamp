@@ -1,4 +1,5 @@
 import { app, GOOGLE_IOS_CLIENT_ID } from '@/src/config/firebase';
+import { initializeWallet } from '@/src/services/blockchain/walletService';
 import { useAuthStore } from '@/src/stores/authStore';
 import type { User } from '@/src/types';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
@@ -127,6 +128,13 @@ export async function signInWithGoogle(): Promise<User | null> {
     const appUser = firebaseUserToAppUser(fbUser);
     useAuthStore.getState().setUser(appUser);
 
+    // Auto-generate embedded wallet (Account Abstraction)
+    try {
+      await initializeWallet(fbUser.uid);
+    } catch (walletErr) {
+      console.warn('[Auth] Wallet auto-init failed (non-blocking):', walletErr);
+    }
+
     return appUser;
   } catch (error: any) {
     console.error('[Auth] Google Sign-In error:', error);
@@ -177,6 +185,8 @@ export async function checkAuthState(): Promise<void> {
       if (fbUser) {
         const appUser = firebaseUserToAppUser(fbUser);
         store.setUser(appUser);
+        // Restore wallet on app startup
+        initializeWallet(fbUser.uid).catch(() => {});
       } else if (store.user) {
         // Locally persisted user (guest)
         store.setStatus('authenticated');

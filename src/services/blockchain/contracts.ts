@@ -1,9 +1,9 @@
-import { useWalletStore } from '@/src/stores/walletStore';
-import { useSessionStore } from '@/src/stores/sessionStore';
-import { SEPOLIA_EXPLORER_URL, STUDY_PROOF_CONTRACT_ADDRESS } from '@/src/utils/constants';
 import { STUDY_PROOF_ABI } from '@/src/config/web3';
-import type { StudySession } from '@/src/types';
+import { useWalletStore } from '@/src/stores/walletStore';
+import { SEPOLIA_EXPLORER_URL, STUDY_PROOF_CONTRACT_ADDRESS } from '@/src/utils/constants';
+import { ethers } from 'ethers';
 import { Linking } from 'react-native';
+import { getSigner } from './walletService';
 
 // ============================================
 // Blockchain Contract Interaction Service
@@ -45,25 +45,33 @@ export async function recordSessionOnChain(
   useWalletStore.getState().setTxPending(true);
 
   try {
-    // TODO: Replace with actual wagmi writeContract call when Web3Modal is integrated
-    // const { hash } = await writeContract({
-    //   address: STUDY_PROOF_CONTRACT_ADDRESS,
-    //   abi: STUDY_PROOF_ABI,
-    //   functionName: 'recordSession',
-    //   args: [sessionHash as `0x${string}`, BigInt(duration)],
-    // });
-
-    // Simulate for MVP
     console.log(`[Blockchain] Recording session on-chain:`);
     console.log(`  Hash: ${sessionHash}`);
     console.log(`  Duration: ${duration}s`);
     console.log(`  From: ${address}`);
 
-    // Simulate tx delay
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    // Use real signer if contract is deployed
+    const signer = await getSigner();
+    if (signer && STUDY_PROOF_CONTRACT_ADDRESS) {
+      const contract = new ethers.Contract(
+        STUDY_PROOF_CONTRACT_ADDRESS,
+        STUDY_PROOF_ABI,
+        signer
+      );
+      const tx = await contract.recordSession(
+        ethers.zeroPadValue(ethers.toBeHex(sessionHash), 32),
+        BigInt(duration)
+      );
+      const receipt = await tx.wait();
+      console.log('[Blockchain] Tx confirmed:', receipt.hash);
 
+      useWalletStore.getState().setTxResult(receipt.hash, null);
+      return { success: true, txHash: receipt.hash, error: null };
+    }
+
+    // Fallback: simulate if contract not deployed yet
+    await new Promise((resolve) => setTimeout(resolve, 1500));
     const mockTxHash = `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`;
-
     useWalletStore.getState().setTxResult(mockTxHash, null);
 
     return {
