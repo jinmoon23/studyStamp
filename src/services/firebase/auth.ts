@@ -6,6 +6,7 @@ import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import {
     signOut as firebaseSignOut,
+    getAuth,
     GoogleAuthProvider,
     initializeAuth,
     onAuthStateChanged,
@@ -21,9 +22,16 @@ import { getReactNativePersistence } from 'firebase/auth';
 // ============================================
 
 // Initialize Firebase Auth with persistent storage
-const firebaseAuth = initializeAuth(app, {
-  persistence: getReactNativePersistence(ReactNativeAsyncStorage),
-});
+// Use try-catch to handle HMR / double-initialization
+let firebaseAuth: ReturnType<typeof getAuth>;
+try {
+  firebaseAuth = initializeAuth(app, {
+    persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+  });
+} catch (e: any) {
+  // auth/already-initialized → reuse existing instance
+  firebaseAuth = getAuth(app);
+}
 
 // Configure Google Sign-In
 GoogleSignin.configure({

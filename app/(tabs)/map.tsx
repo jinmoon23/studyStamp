@@ -35,7 +35,7 @@ import {
 const CATEGORIES: { value: StudySpot['category']; label: string; icon: string }[] = [
   { value: 'cafe', label: '카페', icon: 'coffee' },
   { value: 'library', label: '도서관', icon: 'book-open-variant' },
-  { value: 'coworking', label: '코워킹', icon: 'desktop-mac' },
+  { value: 'coworking', label: '코워킹', icon: 'desktop-classic' },
   { value: 'other', label: '기타', icon: 'map-marker' },
 ];
 
