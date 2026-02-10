@@ -2,23 +2,28 @@ import { app, GOOGLE_IOS_CLIENT_ID } from '@/src/config/firebase';
 import { initializeWallet } from '@/src/services/blockchain/walletService';
 import { useAuthStore } from '@/src/stores/authStore';
 import type { User } from '@/src/types';
+import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import {
     signOut as firebaseSignOut,
-    getAuth,
     GoogleAuthProvider,
+    initializeAuth,
     onAuthStateChanged,
     signInAnonymously,
     signInWithCredential,
 } from 'firebase/auth';
+// @ts-ignore – getReactNativePersistence exists in RN bundle but not in TS types
+import { getReactNativePersistence } from 'firebase/auth';
 
 // ============================================
 // Firebase Auth Service (JS SDK)
 // Google Sign-In (native) + Firebase Auth (JS) + Guest fallback
 // ============================================
 
-// Initialize Firebase Auth
-const firebaseAuth = getAuth(app);
+// Initialize Firebase Auth with persistent storage
+const firebaseAuth = initializeAuth(app, {
+  persistence: getReactNativePersistence(ReactNativeAsyncStorage),
+});
 
 // Configure Google Sign-In
 GoogleSignin.configure({

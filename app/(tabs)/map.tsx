@@ -5,7 +5,6 @@ import { useLocationStore } from '@/src/stores/locationStore';
 import { useStudySpotStore } from '@/src/stores/studySpotStore';
 import type { StudySpot } from '@/src/types';
 import { GEOFENCE_RADIUS } from '@/src/types';
-import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -86,7 +85,7 @@ export default function MapScreen() {
     goToCurrentLocation();
   }, []);
 
-  // Search location using native geocoder
+  // Search location using Nominatim (OpenStreetMap) — excellent Korean support
   const handleSearch = useCallback(async (query: string) => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -99,47 +98,58 @@ export default function MapScreen() {
     setShowSearchResults(true);
 
     try {
-      const geocoded = await Location.geocodeAsync(trimmed);
+      const params = new URLSearchParams({
+        q: trimmed,
+        format: 'json',
+        addressdetails: '1',
+        limit: '5',
+        countrycodes: 'kr',
+        'accept-language': 'ko',
+      });
 
-      if (geocoded.length === 0) {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?${params}`,
+        { headers: { 'User-Agent': 'StudyProof/1.0' } }
+      );
+
+      if (!response.ok) {
         setSearchResults([]);
         setIsSearching(false);
         return;
       }
 
-      // Reverse geocode each result to get address details
-      const results = await Promise.all(
-        geocoded.slice(0, 5).map(async (geo) => {
-          try {
-            const reverse = await Location.reverseGeocodeAsync({
-              latitude: geo.latitude,
-              longitude: geo.longitude,
-            });
-            const addr = reverse[0];
-            const addressParts = [
-              addr?.city,
-              addr?.district,
-              addr?.street,
-              addr?.streetNumber,
-            ].filter(Boolean);
-            const placeName = addr?.name || trimmed;
+      const data: {
+        display_name: string;
+        lat: string;
+        lon: string;
+        name?: string;
+        address?: {
+          city?: string;
+          county?: string;
+          district?: string;
+          road?: string;
+          suburb?: string;
+          neighbourhood?: string;
+          state?: string;
+        };
+      }[] = await response.json();
 
-            return {
-              name: placeName,
-              address: addressParts.join(' ') || `${geo.latitude.toFixed(4)}, ${geo.longitude.toFixed(4)}`,
-              latitude: geo.latitude,
-              longitude: geo.longitude,
-            };
-          } catch {
-            return {
-              name: trimmed,
-              address: `${geo.latitude.toFixed(4)}, ${geo.longitude.toFixed(4)}`,
-              latitude: geo.latitude,
-              longitude: geo.longitude,
-            };
-          }
-        })
-      );
+      const results = data.map((item) => {
+        const addr = item.address;
+        const addressParts = [
+          addr?.state,
+          addr?.city || addr?.county,
+          addr?.district || addr?.suburb,
+          addr?.road || addr?.neighbourhood,
+        ].filter(Boolean);
+
+        return {
+          name: item.name || trimmed,
+          address: addressParts.join(' ') || item.display_name.split(',').slice(0, 3).join(', '),
+          latitude: parseFloat(item.lat),
+          longitude: parseFloat(item.lon),
+        };
+      });
 
       setSearchResults(results);
     } catch (err) {
