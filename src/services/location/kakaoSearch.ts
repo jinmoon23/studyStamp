@@ -1,4 +1,4 @@
-import { KAKAO_REST_API_KEY, KAKAO_BASE_URL } from '@/src/config/kakao';
+import { KAKAO_BASE_URL, KAKAO_REST_API_KEY } from '@/src/config/kakao';
 
 // ============================================
 // Kakao Local API Search Service
@@ -79,7 +79,8 @@ export async function searchByKeyword(
   );
 
   if (!response.ok) {
-    console.error('[Kakao] Keyword search failed:', response.status);
+    const errBody = await response.text();
+    console.error('[Kakao] Keyword search failed:', response.status, errBody);
     return [];
   }
 
@@ -104,7 +105,8 @@ export async function searchByAddress(
   );
 
   if (!response.ok) {
-    console.error('[Kakao] Address search failed:', response.status);
+    const errBody = await response.text();
+    console.error('[Kakao] Address search failed:', response.status, errBody);
     return [];
   }
 
