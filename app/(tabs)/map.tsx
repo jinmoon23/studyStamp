@@ -1,4 +1,5 @@
 import { checkInToSpot } from '@/src/services/location/checkin';
+import { searchPlaces } from '@/src/services/location/kakaoSearch';
 import { getCurrentLocation } from '@/src/services/location/permissions';
 import { haversineDistance } from '@/src/services/location/validation';
 import { useLocationStore } from '@/src/stores/locationStore';
@@ -75,6 +76,7 @@ export default function MapScreen() {
     address: string;
     latitude: number;
     longitude: number;
+    category?: string;
   }[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
@@ -85,7 +87,7 @@ export default function MapScreen() {
     goToCurrentLocation();
   }, []);
 
-  // Search location using Nominatim (OpenStreetMap) — excellent Korean support
+  // Search location using Kakao Local API — best Korean search
   const handleSearch = useCallback(async (query: string) => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -98,60 +100,16 @@ export default function MapScreen() {
     setShowSearchResults(true);
 
     try {
-      const params = new URLSearchParams({
-        q: trimmed,
-        format: 'json',
-        addressdetails: '1',
-        limit: '5',
-        countrycodes: 'kr',
-        'accept-language': 'ko',
-      });
+      const currentLoc = useLocationStore.getState().currentLocation;
+      const results = await searchPlaces(trimmed, currentLoc ?? undefined);
 
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?${params}`,
-        { headers: { 'User-Agent': 'StudyProof/1.0' } }
-      );
-
-      if (!response.ok) {
-        setSearchResults([]);
-        setIsSearching(false);
-        return;
-      }
-
-      const data: {
-        display_name: string;
-        lat: string;
-        lon: string;
-        name?: string;
-        address?: {
-          city?: string;
-          county?: string;
-          district?: string;
-          road?: string;
-          suburb?: string;
-          neighbourhood?: string;
-          state?: string;
-        };
-      }[] = await response.json();
-
-      const results = data.map((item) => {
-        const addr = item.address;
-        const addressParts = [
-          addr?.state,
-          addr?.city || addr?.county,
-          addr?.district || addr?.suburb,
-          addr?.road || addr?.neighbourhood,
-        ].filter(Boolean);
-
-        return {
-          name: item.name || trimmed,
-          address: addressParts.join(' ') || item.display_name.split(',').slice(0, 3).join(', '),
-          latitude: parseFloat(item.lat),
-          longitude: parseFloat(item.lon),
-        };
-      });
-
-      setSearchResults(results);
+      setSearchResults(results.map((r) => ({
+        name: r.name,
+        address: r.roadAddress || r.address,
+        latitude: r.latitude,
+        longitude: r.longitude,
+        category: r.category,
+      })));
     } catch (err) {
       console.error('[Map] Search error:', err);
       setSearchResults([]);
@@ -186,13 +144,14 @@ export default function MapScreen() {
     setNewSpotName(result.name);
     setNewSpotAddress(result.address);
 
-    // Auto-detect category from name
+    // Auto-detect category from Kakao category + name
     const lower = result.name.toLowerCase();
-    if (lower.includes('도서관') || lower.includes('library')) {
+    const cat = (result.category || '').toLowerCase();
+    if (lower.includes('도서관') || lower.includes('library') || cat.includes('도서관')) {
       setNewSpotCategory('library');
-    } else if (lower.includes('카페') || lower.includes('cafe') || lower.includes('스타벅스') || lower.includes('투썸')) {
+    } else if (lower.includes('카페') || lower.includes('cafe') || lower.includes('스타벅스') || lower.includes('투썸') || cat.includes('카페')) {
       setNewSpotCategory('cafe');
-    } else if (lower.includes('코워킹') || lower.includes('위워크') || lower.includes('wework')) {
+    } else if (lower.includes('코워킹') || lower.includes('위워크') || lower.includes('wework') || cat.includes('공유오피스')) {
       setNewSpotCategory('coworking');
     } else {
       setNewSpotCategory('other');
@@ -429,9 +388,14 @@ export default function MapScreen() {
                   <Text variant="bodyMedium" style={{ fontWeight: '600', color: theme.colors.onSurface }}>
                     {result.name}
                   </Text>
-                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 1 }}>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 1 }} numberOfLines={1}>
                     {result.address}
                   </Text>
+                  {result.category ? (
+                    <Text variant="labelSmall" style={{ color: theme.colors.primary, marginTop: 2 }}>
+                      {result.category}
+                    </Text>
+                  ) : null}
                 </View>
                 <Icon source="chevron-right" size={18} color={theme.colors.onSurfaceVariant} />
               </Pressable>
