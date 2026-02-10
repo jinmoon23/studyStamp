@@ -3,7 +3,6 @@ import { useWalletStore } from '@/src/stores/walletStore';
 import type { BadgeType } from '@/src/types';
 import { BADGE_LABELS, BADGE_THRESHOLDS } from '@/src/types';
 import { STUDY_BADGE_SBT_CONTRACT_ADDRESS } from '@/src/utils/constants';
-import { ethers } from 'ethers';
 import { getSigner } from './walletService';
 
 // ============================================
@@ -78,6 +77,7 @@ export async function mintSBTBadge(
     // Use real signer if contract is deployed
     const signer = await getSigner();
     if (signer && STUDY_BADGE_SBT_CONTRACT_ADDRESS) {
+      const { ethers } = await import('ethers');
       const contract = new ethers.Contract(
         STUDY_BADGE_SBT_CONTRACT_ADDRESS,
         STUDY_BADGE_SBT_ABI,

@@ -1,7 +1,6 @@
 import { STUDY_PROOF_ABI } from '@/src/config/web3';
 import { useWalletStore } from '@/src/stores/walletStore';
 import { SEPOLIA_EXPLORER_URL, STUDY_PROOF_CONTRACT_ADDRESS } from '@/src/utils/constants';
-import { ethers } from 'ethers';
 import { Linking } from 'react-native';
 import { getSigner } from './walletService';
 
@@ -53,6 +52,7 @@ export async function recordSessionOnChain(
     // Use real signer if contract is deployed
     const signer = await getSigner();
     if (signer && STUDY_PROOF_CONTRACT_ADDRESS) {
+      const { ethers } = await import('ethers');
       const contract = new ethers.Contract(
         STUDY_PROOF_CONTRACT_ADDRESS,
         STUDY_PROOF_ABI,

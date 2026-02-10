@@ -1,16 +1,23 @@
-import * as SecureStore from 'expo-secure-store';
-import { ethers } from 'ethers';
-import { useWalletStore } from '@/src/stores/walletStore';
 import { useAuthStore } from '@/src/stores/authStore';
-import { SEPOLIA_RPC_URL, SEPOLIA_CHAIN_ID } from '@/src/utils/constants';
+import { useWalletStore } from '@/src/stores/walletStore';
+import { SEPOLIA_CHAIN_ID, SEPOLIA_RPC_URL } from '@/src/utils/constants';
+import * as SecureStore from 'expo-secure-store';
 
 // ============================================
 // Embedded Wallet Service
 // Auto-generates EOA wallet on Google login
 // Private key stored in expo-secure-store
+// ethers is lazy-loaded to ensure crypto polyfill is ready
 // ============================================
 
 const SECURE_KEY_PREFIX = 'studyproof_pk_';
+
+/**
+ * Lazy-load ethers (must be called AFTER crypto polyfill is initialized)
+ */
+async function getEthers() {
+  return await import('ethers');
+}
 
 /**
  * Get SecureStore key for a user's private key
@@ -22,7 +29,8 @@ function getSecureKey(uid: string): string {
 /**
  * Get Sepolia JSON-RPC provider
  */
-export function getProvider(): ethers.JsonRpcProvider {
+export async function getProvider() {
+  const { ethers } = await getEthers();
   return new ethers.JsonRpcProvider(SEPOLIA_RPC_URL, {
     name: 'sepolia',
     chainId: SEPOLIA_CHAIN_ID,
@@ -33,14 +41,15 @@ export function getProvider(): ethers.JsonRpcProvider {
  * Get the signer (wallet) for the current user
  * Returns null if no wallet exists
  */
-export async function getSigner(): Promise<ethers.Wallet | null> {
+export async function getSigner() {
+  const { ethers } = await getEthers();
   const uid = useAuthStore.getState().user?.uid;
   if (!uid) return null;
 
   const privateKey = await SecureStore.getItemAsync(getSecureKey(uid));
   if (!privateKey) return null;
 
-  const provider = getProvider();
+  const provider = await getProvider();
   return new ethers.Wallet(privateKey, provider);
 }
 
@@ -49,6 +58,7 @@ export async function getSigner(): Promise<ethers.Wallet | null> {
  * Called automatically after Google login
  */
 export async function initializeWallet(uid: string): Promise<string> {
+  const { ethers } = await getEthers();
   const secureKey = getSecureKey(uid);
 
   // Check if wallet already exists for this user
@@ -115,6 +125,7 @@ export async function getWalletBalance(): Promise<string> {
   if (!signer) return '0';
 
   try {
+    const { ethers } = await getEthers();
     const balance = await signer.provider!.getBalance(signer.address);
     return ethers.formatEther(balance);
   } catch (err) {
@@ -127,6 +138,7 @@ export async function getWalletBalance(): Promise<string> {
  * Get wallet address without connecting provider
  */
 export async function getWalletAddress(uid: string): Promise<string | null> {
+  const { ethers } = await getEthers();
   const privateKey = await SecureStore.getItemAsync(getSecureKey(uid));
   if (!privateKey) return null;
 
